@@ -1,0 +1,21 @@
+# /etc/nanokvm.conf (chmod 0600 recommended)
+# Copy to /etc/nanokvm.conf or ~/.config/nanokvm.conf
+
+# Target NanoKVM API URL (default: https://127.0.0.1 for on-device SSH use)
+NANOKVM_URL=https://127.0.0.1
+
+# Web UI credentials (optional; if omitted and API returns 401, nanokvm prompts interactively)
+# NANOKVM_USER=admin
+# NANOKVM_PASS=changeme
+
+# Or provide a pre-obtained nano-kvm-token JWT directly:
+# NANOKVM_TOKEN=
+
+# Skip TLS verification for self-signed /etc/kvm/server.crt (true/false)
+NANOKVM_INSECURE=true
+
+# Audit log file path (falls back to /tmp/nanokvm.log if unwritable)
+NANOKVM_LOG_FILE=/var/log/nanokvm.log
+
+# Dry-run mode (true/false) — simulates ATX power/reset without pulsing relays
+NANOKVM_DRY_RUN=false

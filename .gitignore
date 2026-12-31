@@ -1,0 +1,9 @@
+# Compiled binaries
+/nanokvm
+/nanokvm.local
+*.exe
+
+# Local configs, logs, and device backups
+nanokvm.conf
+*.log
+backups/
