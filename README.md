@@ -14,6 +14,63 @@ A standalone, zero-dependency static `riscv64` Go binary for monitoring NanoKVM 
 - **Hardware Ownership**: `NanoKVM-Server` holds the three `gpio-line` descriptors (`anon_inode:gpio-line`) exclusively while running, so `nanokvm` uses the local HTTP API (`https://127.0.0.1`) to avoid `EBUSY` conflicts and coexists with the web UI.
 - **Host Telemetry**: Read directly from `/proc/loadavg`, `/proc/stat`, `/proc/meminfo`, `/proc/uptime`, `/sys/class/thermal/thermal_zone0/temp`, and `wg show`.
 
+## Screenshots
+
+### Main Dashboard
+```text
+ [1] Control   [2] Config   [3] Refresh   [4] Log   [F10] Quit
+────────────────────────────────────────────────────────────────────────────────
+ nanokvm | Host:kvm-4de7 | LAN:192.168.1.50 | VPN:10.254.0.2 | WG:up(12s ago) | 20:15:02
+ Target: https://127.0.0.1  [API:OK]  ATX:on  LongPress:5s  Log:/var/log/nanokvm.log
+────────────────────────────────────────────────────────────────────────────────
+ NANOKVM DEVICE (BMC)   WebSvc: up
+   BMC CPU [|||                 14.2%]   Load: 0.39 0.35 0.29   SoC Temp: 44.8°C
+   BMC Mem [||||||              79/242MB]   Uptime: 1d 04h00m
+────────────────────────────────────────────────────────────────────────────────
+ TARGET HOST (ATX)
+   Power LED (Pwr): ● ON         HDD Activity LED (HDD): ● ACTIVE (2.3/s)
+   Status: Ready
+```
+
+### Control Submenu & Confirmation Modal
+```text
+ [1] Control   [2] Config   [3] Refresh   [4] Log   [F10] Quit
+ ┌ Control ─────────────────────────────┐
+ │ Reset (800ms)                   [r]  │
+ │ Power short press (800ms)       [p]  │
+ │ Power long press ( 5s)          [P]  │
+ │ Serial Console (USB ttyGS0)     [s]  │
+ └──────────────────────────────────────┘
+────────────────────────────────────────────────────────────────────────────────
+ ...
+ TARGET HOST (ATX)
+   Power LED (Pwr): ● ON         HDD Activity LED (HDD): ○ IDLE (0.0/s)
+   ┌ Confirm Action ──────────────────────────────┐
+   │                                              │
+   │  Execute ATX POWER LONG PRESS (5s force off)?│
+   │                                              │
+   │         [ Yes (y) ]      [ No (N) ]          │
+   └──────────────────────────────────────────────┘
+```
+
+### Configuration Submenu & Audit Log Tail (`[4] Log` / `t`)
+```text
+ [1] Control   [2] Config   [3] Refresh   [4] Log   [F10] Quit
+ ┌ Configuration ───────────────────────┐
+ │ Set long press time ( 5s)            │
+ │ API Login                            │
+ │ Start web service (NanoKVM-Server)   │
+ │ Stop web service (NanoKVM-Server)    │
+ │ Restart web service                  │
+ │ Toggle Log Tail                 [t]  │
+ └──────────────────────────────────────┘
+────────────────────────────────────────────────────────────────────────────────
+ ...
+ RECENT LOGS
+ 2026-12-30T20:14:10-05:00 [LIVE] operator="root@192.168.1.10" target="kvm-4de7 (https://127.0.0.1)" action=power_short_800ms http=200 ok
+ 2026-12-30T20:15:02-05:00 [LIVE] operator="root@192.168.1.10" target="/dev/ttyGS0" action=serial_console_attach http=0 115200 8N1
+```
+
 ## Quick Install on NanoKVM (Prebuilt Binary)
 
 Download the latest static `linux/riscv64` release directly onto the NanoKVM (no compiler or extra packages needed):
