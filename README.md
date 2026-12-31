@@ -1,4 +1,4 @@
-# `nanokvm` — htop-style SSH TUI for NanoKVM OS
+# `nanokvm` — SSH TUI for NanoKVM OS
 
 A standalone, zero-dependency static `riscv64` Go binary for monitoring NanoKVM host/ATX status and triggering ATX power/reset actions over SSH, mirroring the NanoKVM Web UI Power menu.
 
