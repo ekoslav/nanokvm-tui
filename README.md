@@ -14,7 +14,17 @@ A standalone, zero-dependency static `riscv64` Go binary for monitoring NanoKVM 
 - **Hardware Ownership**: `NanoKVM-Server` holds the three `gpio-line` descriptors (`anon_inode:gpio-line`) exclusively while running, so `nanokvm` uses the local HTTP API (`https://127.0.0.1`) to avoid `EBUSY` conflicts and coexists with the web UI.
 - **Host Telemetry**: Read directly from `/proc/loadavg`, `/proc/stat`, `/proc/meminfo`, `/proc/uptime`, `/sys/class/thermal/thermal_zone0/temp`, and `wg show`.
 
-## Build
+## Quick Install on NanoKVM (Prebuilt Binary)
+
+Download the latest static `linux/riscv64` release directly onto the NanoKVM (no compiler or extra packages needed):
+
+```sh
+wget -O /usr/local/bin/nanokvm https://github.com/ekoslav/nanokvm-tui/releases/latest/download/nanokvm && chmod 0755 /usr/local/bin/nanokvm
+```
+
+*(Or with `curl`: `curl -fsSL https://github.com/ekoslav/nanokvm-tui/releases/latest/download/nanokvm -o /usr/local/bin/nanokvm && chmod 0755 /usr/local/bin/nanokvm`)*
+
+## Build from Source
 
 Requires Go 1.24+ on the build host (zero external Go module dependencies):
 
