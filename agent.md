@@ -1,31 +1,29 @@
-Create an htop-style SSH terminal TUI utility called `nanokvm` for NanoKVM OS.
-This utility should mimic the web version controls to see the current status and perform actions like pressing reset or power button.
-There is a live system available at root@10.254.0.2 - it can be used for non invasive testing (no actual reset / power comands for develomenet use).
-I will provide a different target for invasive testing later on.
+Create an htop/Midnight-Commander-style SSH terminal TUI utility called `nanokvm` for NanoKVM OS.
+This utility mimics the web version controls to monitor ATX/device status, trigger power/reset actions, manage the local web service, and attach to the host USB serial console.
 
-
-
-Requirements:
+Requirements & Implemented Architecture:
 1. Discovery first (do not guess paths/endpoints):
-   - Inspect the running NanoKVM service, listening ports, auth/session mechanism, OpenAPI/route strings or config files, and any GPIO/sysfs or USB gadget indicators on the device.
-   - Before modifying any files on the target or repo, create a manual `./backups` snapshot of any existing scripts/configs being referenced.
-2. Live `htop`-style TUI (static `riscv64` Go binary using stdlib + ANSI/termios so no runtime dependencies are needed on NanoKVM OS; fallback cleanly if `TERM` is limited):
-   - Header bar: hostname, NanoKVM IP/VPN IP (e.g. `10.254.0.x`), WireGuard/network link state, poll interval, and last-update timestamp.
-   - Status panel matching the web UI indicators:
+   - Inspected the running `NanoKVM-Server` service, listening ports (`:80`, `:443`), auth/session mechanism (`POST /api/auth/login` + `X-NanoKVM-Return-Token: 1`, `/api/ws` input lease `X-NanoKVM-Input-Lease`), SSE GPIO stream (`/api/vm/gpio/events`), and USB CDC ACM gadget (`/dev/ttyGS0`).
+   - Created a `./backups` snapshot of referenced device configs/scripts before making changes.
+2. Live TUI (static `linux/riscv64` Go binary using stdlib + ANSI/termios so zero runtime dependencies are needed on NanoKVM OS; falls back cleanly if `TERM` is limited):
+   - Top Midnight Commander-style menu bar: `[1] Control`, `[2] Config`, `[3] Refresh`, `[4] Log`, `[F10] Quit` with arrow-key navigable submenus.
+   - Header bar: hostname, both LAN IP and WireGuard VPN IP, WireGuard link/handshake state, target URL, API/ATX status, and last-update timestamp.
+   - `NANOKVM DEVICE (BMC)` telemetry section: BMC CPU%, load average, RAM usage, uptime, SoC temperature, and `NanoKVM-Server` service state.
+   - `TARGET HOST (ATX)` status panel:
      * Power LED (`Pwr`: on/off/unknown)
-     * HDD activity LED (`HDD`: active/idle/unwired, with rate/blink indicator if polled fast)
-     * USB HID lock indicators if available (`Num`, `Caps`, `Scr`)
-     * Compact NanoKVM host telemetry (CPU/load, RAM, uptime, temp if exposed)
-   - Controls & hotkeys (footer bar like htop):
-     * `r` -> Reset (ATX reset) — require explicit confirmation (`y/N` or double-press)
-     * `p` -> Power (short press) — require explicit confirmation
-     * `P` (or `l`) -> Power (long press, 5s) — require explicit confirmation + countdown
-     * `f` -> Force/refresh now; `t` -> toggle tail of recent action/API log; `q` -> quit
+     * HDD activity LED (`HDD`: active/idle/unknown, with event rate indicator)
+   - Controls & hotkeys:
+     * `r` -> Reset (ATX reset, `800ms`) — Midnight Commander-style `Confirm Action` modal (`y/N` or `Left`/`Right` + `Enter`)
+     * `p` -> Power short press (`800ms`) — `Confirm Action` modal
+     * `P` (or `l`) -> Power long press (default `5s`, configurable `1-30s` in Config) — `Confirm Action` modal + live countdown bar
+     * `s` -> USB Serial Console (`/dev/ttyGS0` at `115200` 8N1, `Ctrl-]` to detach back to TUI)
+     * `S` / Config menu -> Start / Stop / Restart `NanoKVM-Server`, API Login, Set long press duration, Toggle log tail (`t`), Refresh (`f`), Quit (`F10` / `q`)
 3. Auth & safety:
-   - Support credentials/token via env vars or a `0600` config file (never hardcode secrets).
-   - Log every power/reset action with timestamp, operator/SSH user, target host, and API/HTTP response code to `/var/log/nanokvm.log` (or local fallback).
-   - Include a `--dry-run` flag for testing UI/keybindings without pulsing ATX relays.
+   - Supports credentials/token via env vars or a `0600` config file (never hardcodes secrets), with interactive username/password prompt fallback when API auth is required.
+   - Automatically claims/releases `X-NanoKVM-Input-Lease` via `/api/ws` when another session holds input control (`API code -4`).
+   - Logs every power/reset, service, and serial console action with timestamp, operator/SSH user, target host, and HTTP/result code to `/var/log/nanokvm.log` (or `/tmp/nanokvm.log` fallback).
+   - Includes `--dry-run` flag for testing UI/keybindings without pulsing ATX relays.
 4. Deliverables:
-   - `/usr/local/bin/nanokvm` (executable)
+   - `/usr/local/bin/nanokvm` (static `linux/riscv64` executable + GitHub Actions release workflow `.github/workflows/release.yml`)
    - Example config template (`nanokvm.conf.example`)
-   - Brief README covering discovery notes, how to verify against the web UI Power menu (Reset, Power short press, Power long press 5s), and fleet deployment over SSH.
+   - `README.md` covering discovery notes, TUI screenshots, `wget` prebuilt install, source build, verification against the web UI Power menu, and fleet deployment over SSH.

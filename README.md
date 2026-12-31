@@ -5,12 +5,14 @@ A standalone, zero-dependency static `riscv64` Go binary for monitoring NanoKVM 
 ## Discovery Notes (NanoKVM OS 4.3.2 / Alpine 3.24 `riscv64`)
 
 - **Service**: `/kvmapp/server/NanoKVM-Server` listens on `:80` and `:443` (self-signed `/etc/kvm/server.crt`, `authentication: enable` in `/etc/kvm/server.yaml`).
-- **Auth**: `POST /api/auth/login` with `{"username": "...", "passwordEncoding": "plain", "password": "..."}` sets the `nano-kvm-token` session cookie.
+- **Auth**: `POST /api/auth/login` with `{"username": "...", "passwordEncoding": "plain", "password": "..."}` and header `X-NanoKVM-Return-Token: 1` returns a JWT (`data.token`) and sets the `nano-kvm-token` cookie.
 - **LED / GPIO State**: `GET /api/vm/gpio/events` (SSE stream) emits `{"pwr": bool, "hdd": bool}` in real time.
-- **ATX Controls**: `POST /api/vm/gpio` with `{"type": "power" | "reset", "duration": <ms>}`:
+- **ATX Controls & Input Lease**: `POST /api/vm/gpio` with `{"type": "power" | "reset", "duration": <ms>}`:
   - Reset: `{"type": "reset", "duration": 800}`
   - Power short press: `{"type": "power", "duration": 800}`
-  - Power long press (5s): `{"type": "power", "duration": 5000}`
+  - Power long press (default 5s, configurable 1–30s): `{"type": "power", "duration": 5000}`
+  - If another session holds input control (`API code -4`), `nanokvm` temporarily claims `X-NanoKVM-Input-Lease` via `/api/ws` (`[3, 1]`), executes the GPIO action, and releases control (`[3, 0]`).
+- **USB Serial Console**: Attaches directly to the NanoKVM USB CDC ACM gadget (`/dev/ttyGS0` at `115200` 8N1) when enabled, with `Ctrl-]` to detach back to the TUI.
 - **Hardware Ownership**: `NanoKVM-Server` holds the three `gpio-line` descriptors (`anon_inode:gpio-line`) exclusively while running, so `nanokvm` uses the local HTTP API (`https://127.0.0.1`) to avoid `EBUSY` conflicts and coexists with the web UI.
 - **Host Telemetry**: Read directly from `/proc/loadavg`, `/proc/stat`, `/proc/meminfo`, `/proc/uptime`, `/sys/class/thermal/thermal_zone0/temp`, and `wg show`.
 
